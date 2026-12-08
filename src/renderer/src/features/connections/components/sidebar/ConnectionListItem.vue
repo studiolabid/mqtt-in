@@ -62,7 +62,7 @@ const problem = computed(() =>
   status.value === 'error' || status.value === 'reconnecting' ? session.value.error : undefined
 )
 const url = computed(() => brokerUrl(props.profile))
-/** WebSocket / Socket.IO connections are tagged (their ws:// address looks like MQTT's). */
+/** WebSocket / Socket.IO connections are tagged (a ws:// address looks like MQTT's). */
 const kindTag = computed(() => {
   const kind = connectionKind(props.profile)
   if (kind === 'mqtt') return null

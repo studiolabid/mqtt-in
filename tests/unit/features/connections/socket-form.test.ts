@@ -11,6 +11,7 @@ import {
   parseSocketAuth,
   parseSubprotocols,
   protocolForKind,
+  protocolsOf,
   socketSettings,
   websocketTopic,
   WS_MESSAGE_TOPIC
@@ -58,9 +59,17 @@ describe('connection kind helpers', () => {
   })
 
   it('maps protocols, namespaces, subprotocols and auth', () => {
-    expect(protocolForKind('socketio', 'mqtts')).toBe('wss')
+    expect(protocolForKind('socketio', 'mqtts')).toBe('https')
+    expect(protocolForKind('socketio', 'mqtt')).toBe('http')
+    expect(protocolForKind('socketio', 'wss')).toBe('wss')
     expect(protocolForKind('websocket', 'mqtt')).toBe('ws')
+    expect(protocolForKind('websocket', 'https')).toBe('https')
     expect(protocolForKind('mqtt', 'mqtts')).toBe('mqtts')
+    expect(protocolForKind('mqtt', 'http')).toBe('ws')
+    expect(protocolForKind('mqtt', 'https')).toBe('wss')
+    expect(protocolsOf('mqtt')).toEqual(['mqtt', 'mqtts', 'ws', 'wss'])
+    expect(protocolsOf('socketio')).toEqual(['http', 'https', 'ws', 'wss'])
+    expect(protocolsOf('websocket')).toEqual(['ws', 'wss', 'http', 'https'])
     expect(normalizeNamespace('admin')).toBe('/admin')
     expect(normalizeNamespace(' ')).toBe('/')
     expect(parseSubprotocols(' json, ,v2 ')).toEqual(['json', 'v2'])
@@ -95,18 +104,29 @@ describe('switching the kind in the dialog', () => {
     f.setKind('socketio')
     expect(f.draft.value).toMatchObject({
       kind: 'socketio',
-      protocol: 'ws',
-      port: 8083,
+      protocol: 'http',
+      port: 80,
       path: '/socket.io/'
     })
     expect(f.draft.value.socket?.namespace).toBe('/')
     f.setKind('websocket')
+    expect(f.draft.value.protocol).toBe('http')
     expect(f.draft.value.path).toBe('/')
     f.draft.value.path = '/live'
     f.setKind('socketio')
     expect(f.draft.value.path).toBe('/live')
     f.setKind('mqtt')
-    expect(f.draft.value.protocol).toBe('ws')
+    expect(f.draft.value).toMatchObject({ protocol: 'ws', port: 8083 })
+  })
+
+  it('keeps a pasted http(s) address on socket kinds, and takes it as ws(s) on MQTT', () => {
+    const f = form()
+    f.setKind('socketio')
+    f.applyBrokerUrl('https://api.example.com')
+    expect(f.draft.value).toMatchObject({ protocol: 'https', host: 'api.example.com', port: 443 })
+    f.setKind('mqtt')
+    f.applyBrokerUrl('https://broker.example.com/mqtt')
+    expect(f.draft.value).toMatchObject({ protocol: 'wss', port: 443, path: '/mqtt' })
   })
 
   it('builds clean socket settings', () => {

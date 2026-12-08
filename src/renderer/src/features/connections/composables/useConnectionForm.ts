@@ -212,7 +212,8 @@ export function createConnectionForm(options: ConnectionFormOptions): Connection
     const parsed = parseBrokerUrl(text)
     if (!parsed) return null
     const profile = draft.value
-    if (parsed.protocol) profile.protocol = parsed.protocol
+    if (parsed.protocol)
+      profile.protocol = protocolForKind(connectionKind(profile), parsed.protocol)
     profile.host = parsed.host
     profile.port = parsed.port
     if (parsed.path !== undefined) profile.path = parsed.path

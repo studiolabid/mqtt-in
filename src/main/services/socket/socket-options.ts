@@ -4,7 +4,7 @@
  * Socket.IO events carry.
  */
 import { isIP } from 'node:net'
-import { brokerUrl } from '@shared/defaults'
+import { brokerUrl, isTlsProtocol } from '@shared/defaults'
 import { normalizeNamespace, socketSettings } from '@shared/connection-kind'
 import type { ConnectionProfile } from '@shared/models'
 import type { TlsMaterial } from '../mqtt/tls-material'
@@ -16,18 +16,21 @@ export function connectTimeoutOf(profile: ConnectionProfile): number {
   return profile.connectTimeout > 0 ? profile.connectTimeout : FALLBACK_CONNECT_TIMEOUT_MS
 }
 
-/** The WebSocket URL (`ws://host:port/path`). Throws when the host is empty. */
+/**
+ * The WebSocket URL (`ws://host:port/path`; `http` / `https` addresses become `ws` / `wss`).
+ * Throws when the host is empty.
+ */
 export function websocketUrl(profile: ConnectionProfile): string {
   const host = profile.host.trim()
   if (!host) throw new Error('Host is required')
-  return brokerUrl({ ...profile, host })
+  return brokerUrl({ ...profile, host, protocol: isTlsProtocol(profile.protocol) ? 'wss' : 'ws' })
 }
 
 /** The Socket.IO server URL with its namespace (`http://host:port/ns`; the path is separate). */
 export function socketIoUrl(profile: ConnectionProfile): string {
   const host = profile.host.trim()
   if (!host) throw new Error('Host is required')
-  const scheme = profile.protocol === 'wss' || profile.protocol === 'mqtts' ? 'https' : 'http'
+  const scheme = isTlsProtocol(profile.protocol) ? 'https' : 'http'
   const bracketed = host.includes(':') && !host.startsWith('[') ? `[${host}]` : host
   const namespace = normalizeNamespace(socketSettings(profile).namespace)
   return `${scheme}://${bracketed}:${profile.port}${namespace === '/' ? '' : namespace}`
@@ -59,12 +62,12 @@ export interface SocketTlsOptions {
   servername?: string
 }
 
-/** TLS options for `wss` (`undefined` for `ws`). */
+/** TLS options for `wss` / `https` (`undefined` for `ws` / `http`). */
 export function socketTlsOptions(
   profile: ConnectionProfile,
   material: TlsMaterial
 ): SocketTlsOptions | undefined {
-  if (profile.protocol !== 'wss') return undefined
+  if (!isTlsProtocol(profile.protocol)) return undefined
   const { tls } = profile
   const options: SocketTlsOptions = { rejectUnauthorized: tls.rejectUnauthorized }
   if (material.ca) options.ca = material.ca

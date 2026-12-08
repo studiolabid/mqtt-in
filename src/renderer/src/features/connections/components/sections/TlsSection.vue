@@ -1,7 +1,7 @@
 <script setup lang="ts">
 /**
  * TLS/SSL: verification, CA / client certificate / key files, passphrase, SNI and ALPN.
- * Only used by mqtts:// and wss://: otherwise a notice says so and offers to switch. The fields
+ * Only used by mqtts://, wss:// and https://: otherwise a notice says so and offers to switch. The fields
  * stay editable at full contrast (no dimming: faded text and field borders fall under the
  * WCAG minimums, A11Y-04).
  * The files must be PEM (Base-64) and at most 1 MB: the main process refuses DER (the usual
@@ -45,8 +45,12 @@ const ids = {
 }
 
 const active = computed(() => isTlsProtocol(draft.value.protocol))
-const secureProtocol = computed<MqttProtocol>(() =>
-  draft.value.protocol === 'ws' ? 'wss' : 'mqtts'
+const SECURE_PROTOCOLS: Readonly<Partial<Record<MqttProtocol, MqttProtocol>>> = {
+  ws: 'wss',
+  http: 'https'
+}
+const secureProtocol = computed<MqttProtocol>(
+  () => SECURE_PROTOCOLS[draft.value.protocol] ?? 'mqtts'
 )
 const verify = computed(() => draft.value.tls.rejectUnauthorized)
 // Built here: a template literal containing "://" inside a binding breaks vue-tsc's codegen.

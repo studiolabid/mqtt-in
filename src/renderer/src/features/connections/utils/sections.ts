@@ -52,7 +52,7 @@ export const FORM_SECTIONS: readonly FormSection[] = [
     id: 'tls',
     label: 'TLS/SSL',
     icon: ShieldCheckIcon,
-    description: 'Encryption, certificates and verification for mqtts:// and wss://.'
+    description: 'Encryption, certificates and verification for mqtts://, wss:// and https://.'
   },
   {
     id: 'advanced',

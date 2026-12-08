@@ -1,17 +1,18 @@
 /**
  * "Paste magic" for the host field: splits a broker URL such as
  * `mqtts://user:pass@broker.example.com:8883` (or a bare `host:port`) into profile fields.
- * `http(s)://` URLs (Socket.IO servers) become `ws(s)://`; a WebSocket URL keeps its query.
+ * `http(s)://` URLs (Socket.IO servers) stay `http(s)://` (an MQTT connection takes them as
+ * `ws(s)://`, see `protocolForKind`); a WebSocket URL keeps its query.
  */
 import type { MqttProtocol } from '@shared/models'
-import { DEFAULT_PORTS } from '@shared/defaults'
+import { DEFAULT_PORTS, isWebSocketProtocol } from '@shared/defaults'
 
 export interface ParsedBrokerUrl {
   /** Missing for a bare `host:port`. */
   protocol?: MqttProtocol
   host: string
   port: number
-  /** WebSocket path; only for ws / wss URLs that name one. */
+  /** WebSocket path; only for ws / wss / http / https URLs that name one. */
   path?: string
   username?: string
   password?: string
@@ -28,8 +29,8 @@ const SCHEMES: Readonly<Record<string, MqttProtocol>> = {
   ws: 'ws',
   wss: 'wss',
   // Socket.IO servers are usually given as http(s) URLs; they speak WebSocket on the same port.
-  http: 'ws',
-  https: 'wss'
+  http: 'http',
+  https: 'https'
 }
 
 const SCHEME = /^([a-z][a-z\d+.-]*):\/\//i
@@ -49,12 +50,13 @@ function decode(part: string): string {
 }
 
 /**
- * ws / wss are "special" URL schemes: the URL API drops their default ports (80 / 443), so an
- * empty port means exactly those. mqtt(s) URLs without a port use the MQTT defaults.
+ * ws / wss / http / https are "special" URL schemes: the URL API drops their default ports
+ * (80 / 443), so an empty port means exactly those. mqtt(s) URLs without a port use the MQTT
+ * defaults.
  */
 function impliedPort(protocol: MqttProtocol): number {
-  if (protocol === 'ws') return 80
-  if (protocol === 'wss') return 443
+  if (protocol === 'ws' || protocol === 'http') return 80
+  if (protocol === 'wss' || protocol === 'https') return 443
   return DEFAULT_PORTS[protocol]
 }
 
@@ -90,7 +92,7 @@ export function parseBrokerUrl(text: string): ParsedBrokerUrl | null {
   if (!validPort(port)) return null
 
   const parsed: ParsedBrokerUrl = { protocol, host, port }
-  if (protocol === 'ws' || protocol === 'wss') {
+  if (isWebSocketProtocol(protocol)) {
     // The query belongs to the WebSocket URL (e.g. `?token=…`).
     const path = url.pathname + url.search
     if (path !== '' && path !== '/') parsed.path = path

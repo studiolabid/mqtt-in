@@ -18,6 +18,7 @@ import { z } from 'zod'
 import {
   connectionKind,
   headerProblem,
+  protocolsOf,
   socketAuthProblem,
   subprotocolsProblem
 } from '@shared/connection-kind'
@@ -139,7 +140,9 @@ export const connectionProfileSchema = z
     name: z.string().max(256),
     color: z.string().max(64),
     group: z.string().max(256),
-    protocol: z.enum(MQTT_PROTOCOLS, { error: 'Protocol must be mqtt, mqtts, ws or wss' }),
+    protocol: z.enum(MQTT_PROTOCOLS, {
+      error: 'Protocol must be mqtt, mqtts, ws, wss, http or https'
+    }),
     host: z.string().max(1024),
     port: z.number().int().min(1, 'Port must be 1-65535').max(65535, 'Port must be 1-65535'),
     path: z.string().max(4096),
@@ -228,16 +231,24 @@ function checkStrictRules(profile: ConnectionProfileInput, ctx: z.RefinementCtx)
   checkSocketRules(profile, issue)
 }
 
-/** WebSocket and Socket.IO: `ws` / `wss` only, valid headers, subprotocols and auth JSON. */
+/**
+ * The protocols of the kind (MQTT: no `http` / `https`; WebSocket and Socket.IO: no `mqtt` /
+ * `mqtts`), then the socket options: valid headers, subprotocols and auth JSON.
+ */
 function checkSocketRules(
   profile: ConnectionProfileInput,
   issue: (path: IssuePath, message: string) => void
 ): void {
   const kind = connectionKind(profile)
-  if (kind === 'mqtt') return
-  if (profile.protocol === 'mqtt' || profile.protocol === 'mqtts') {
-    issue(['protocol'], 'WebSocket and Socket.IO connections use ws:// or wss://')
+  if (profile.protocol && !protocolsOf(kind).includes(profile.protocol)) {
+    issue(
+      ['protocol'],
+      kind === 'mqtt'
+        ? 'MQTT connections use mqtt://, mqtts://, ws:// or wss://'
+        : 'WebSocket and Socket.IO connections use ws://, wss://, http:// or https://'
+    )
   }
+  if (kind === 'mqtt') return
   const socket = profile.socket
   socket?.headers?.forEach((header, i) => {
     const problem = headerProblem(header.key, header.value)

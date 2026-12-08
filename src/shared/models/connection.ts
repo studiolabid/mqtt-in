@@ -12,12 +12,16 @@ export type QoS = 0 | 1 | 2
 /** 3 = MQTT 3.1, 4 = MQTT 3.1.1, 5 = MQTT 5.0 */
 export type MqttProtocolVersion = 3 | 4 | 5
 
-/** Transport. TLS is used iff the protocol is `mqtts` or `wss`. */
-export type MqttProtocol = 'mqtt' | 'mqtts' | 'ws' | 'wss'
+/**
+ * Transport. TLS is used iff the protocol is `mqtts`, `wss` or `https`. `http` / `https` are
+ * only for WebSocket and Socket.IO connections (the same WebSocket transport, given as the
+ * server's web address).
+ */
+export type MqttProtocol = 'mqtt' | 'mqtts' | 'ws' | 'wss' | 'http' | 'https'
 
 /**
  * What a connection talks to: an MQTT broker, a plain WebSocket server or a Socket.IO server.
- * WebSocket and Socket.IO connections use the `ws` / `wss` protocols and the `socket` settings;
+ * WebSocket and Socket.IO connections use the `ws` / `wss` / `http` / `https` protocols and the `socket` settings;
  * the MQTT-only fields (version, client id, session, Last Will, subscriptions…) are ignored.
  */
 export type ConnectionKind = 'mqtt' | 'websocket' | 'socketio'
@@ -135,7 +139,7 @@ export interface ConnectionProfile {
   protocol: MqttProtocol
   host: string
   port: number
-  /** WebSocket path (ws/wss only), e.g. `/mqtt`. */
+  /** WebSocket path (ws / wss / http / https only), e.g. `/mqtt`. */
   path: string
   /**
    * Empty = a new `mqttin_xxxxxxxx` id on every connect. With `clean: false` the id is generated

@@ -47,7 +47,9 @@ export const DEFAULT_PORTS: Record<MqttProtocol, number> = {
   mqtt: 1883,
   mqtts: 8883,
   ws: 8083,
-  wss: 8084
+  wss: 8084,
+  http: 80,
+  https: 443
 }
 
 const PROTOCOL_LABELS: Readonly<Record<MqttProtocolVersion, string>> = {

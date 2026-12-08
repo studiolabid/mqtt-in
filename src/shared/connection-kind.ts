@@ -57,16 +57,27 @@ export function socketSettings(profile: Pick<ConnectionProfile, 'socket'>): Sock
   }
 }
 
-/** The protocols a kind can use: WebSocket and Socket.IO only run over `ws` / `wss`. */
+/**
+ * The protocols a kind can use. WebSocket and Socket.IO run over WebSocket, written as
+ * `ws` / `wss` or as the server's web address `http` / `https` (Socket.IO's usual form).
+ */
 export function protocolsOf(kind: ConnectionKind): readonly MqttProtocol[] {
-  return kind === 'mqtt' ? ['mqtt', 'mqtts', 'ws', 'wss'] : ['ws', 'wss']
+  if (kind === 'mqtt') return ['mqtt', 'mqtts', 'ws', 'wss']
+  return kind === 'socketio' ? ['http', 'https', 'ws', 'wss'] : ['ws', 'wss', 'http', 'https']
 }
 
-/** The protocol to use after switching to `kind`: the closest one it supports. */
+/**
+ * The protocol to use after switching to `kind`: the closest one it supports (MQTT takes
+ * `http(s)` as `ws(s)`; Socket.IO takes `mqtt(s)` as `http(s)`, WebSocket as `ws(s)`).
+ */
 export function protocolForKind(kind: ConnectionKind, protocol: MqttProtocol): MqttProtocol {
-  if (kind === 'mqtt') return protocol
-  if (protocol === 'mqtt') return 'ws'
-  if (protocol === 'mqtts') return 'wss'
+  if (kind === 'mqtt') {
+    if (protocol === 'http') return 'ws'
+    if (protocol === 'https') return 'wss'
+    return protocol
+  }
+  if (protocol === 'mqtt') return kind === 'socketio' ? 'http' : 'ws'
+  if (protocol === 'mqtts') return kind === 'socketio' ? 'https' : 'wss'
   return protocol
 }
 

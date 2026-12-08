@@ -232,6 +232,11 @@ describe('WebSocket connections', () => {
     const failed = await testSocketConnection(closed)
     expect(failed.ok).toBe(false)
   })
+  it('connects to an http:// address', async () => {
+    const server = await startWs()
+    const { profile } = setup('websocket', server.port, { protocol: 'http' })
+    expect(await testSocketConnection(profile)).toMatchObject({ ok: true, message: 'Connected' })
+  })
 })
 
 describe('Socket.IO connections', () => {
@@ -308,5 +313,11 @@ describe('Socket.IO connections', () => {
     const result = await testSocketConnection(profile)
     expect(result.ok).toBe(true)
     expect(result.clientId).not.toBe('')
+  })
+
+  it('connects to an http:// address', async () => {
+    const server = await startIo()
+    const { profile } = setup('socketio', server.port, { protocol: 'http' })
+    expect(await testSocketConnection(profile)).toMatchObject({ ok: true })
   })
 })

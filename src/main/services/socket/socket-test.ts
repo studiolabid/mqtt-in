@@ -3,6 +3,7 @@
  * settings (saved or not), closed as soon as it is open. No retries, nothing is sent.
  */
 import { connectionKind } from '@shared/connection-kind'
+import { isTlsProtocol } from '@shared/defaults'
 import type { ConnectionProfile, ConnectionTestResult } from '@shared/models'
 import { errorMessage } from '../../utils/errors'
 import { CONNECTION_TEST_TIMEOUT_MS } from '../mqtt/connection-test'
@@ -34,7 +35,7 @@ export async function testSocketConnection(
   })
 
   let tls: TlsMaterial = {}
-  if (profile.protocol === 'wss' && hasTlsFiles(profile.tls)) {
+  if (isTlsProtocol(profile.protocol) && hasTlsFiles(profile.tls)) {
     try {
       tls = await loadTlsMaterial(profile.tls, { readFile: options.readFile })
     } catch (err) {

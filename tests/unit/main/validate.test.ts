@@ -146,6 +146,15 @@ describe('IPC validation', () => {
       'Invalid connection profile: port: Port must be 1-65535'
     )
     expect(() => parseConnectionProfile({ ...profile, protocol: 'tcp' })).toThrow(/protocol/)
+    expect(() => parseConnectionProfile({ ...profile, protocol: 'https' })).toThrow(
+      'protocol: MQTT connections use mqtt://, mqtts://, ws:// or wss://'
+    )
+    const socketio = { ...profile, kind: 'socketio' as const }
+    expect(parseConnectionProfile({ ...socketio, protocol: 'https' }).protocol).toBe('https')
+    expect(parseConnectionProfile({ ...socketio, protocol: 'http' }).protocol).toBe('http')
+    expect(() => parseConnectionProfile({ ...socketio, protocol: 'mqtts' })).toThrow(
+      'protocol: WebSocket and Socket.IO connections use ws://, wss://, http:// or https://'
+    )
     expect(() => parseConnectionProfile(null)).toThrow(/Invalid connection profile/)
   })
 

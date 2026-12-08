@@ -1,9 +1,10 @@
 <script setup lang="ts">
 /**
- * The broker address as one URL-like bar: `protocol:// host : port /path` (path for ws / wss).
- * Pasting a full URL into the host field (`mqtts://user:pass@host:8883`) splits it into every
- * field, credentials included; a URL typed by hand is split when leaving the field.
- * WebSocket and Socket.IO connections offer ws / wss only and call it the server.
+ * The broker address as one URL-like bar: `protocol:// host : port /path` (path for the
+ * WebSocket protocols). Pasting a full URL into the host field (`mqtts://user:pass@host:8883`)
+ * splits it into every field, credentials included; a URL typed by hand is split when leaving
+ * the field. WebSocket and Socket.IO connections offer http / https / ws / wss and call it the
+ * server.
  */
 import { computed, useId } from 'vue'
 import { toast } from 'vue-sonner'
@@ -27,7 +28,9 @@ const PROTOCOLS: ReadonlyArray<{ value: MqttProtocol; hint: string }> = [
   { value: 'mqtt', hint: 'TCP' },
   { value: 'mqtts', hint: 'TCP + TLS' },
   { value: 'ws', hint: 'WebSocket' },
-  { value: 'wss', hint: 'WebSocket + TLS' }
+  { value: 'wss', hint: 'WebSocket + TLS' },
+  { value: 'http', hint: 'HTTP' },
+  { value: 'https', hint: 'HTTP + TLS' }
 ]
 
 /** Text that looks like a URL or `host:port` (worth splitting on blur). */
@@ -37,8 +40,9 @@ const { draft, errors, setProtocol, applyBrokerUrl } = useConnectionForm()
 const hostId = useId()
 
 const kind = computed(() => connectionKind(draft.value))
+/** In the kind's order (Socket.IO lists http / https first). */
 const protocols = computed(() =>
-  PROTOCOLS.filter((protocol) => protocolsOf(kind.value).includes(protocol.value))
+  protocolsOf(kind.value).flatMap((value) => PROTOCOLS.filter((p) => p.value === value))
 )
 const webSocket = computed(() => isWebSocketProtocol(draft.value.protocol))
 const example = computed(() =>

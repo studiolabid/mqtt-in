@@ -48,19 +48,21 @@ describe('parseBrokerUrl (paste a broker URL into the host field)', () => {
     expect(parseBrokerUrl('mqtt://broker.local:1883/ignored')).not.toHaveProperty('path')
   })
 
-  it('reads http(s) URLs (Socket.IO servers) as ws(s), with the WebSocket query', () => {
+  it('reads http(s) URLs (Socket.IO servers) as http(s), with the WebSocket query', () => {
     expect(parseBrokerUrl('https://api.example.com')).toEqual({
-      protocol: 'wss',
+      protocol: 'https',
       host: 'api.example.com',
       port: 443
     })
     expect(parseBrokerUrl('http://localhost:3000/socket.io/')).toEqual({
-      protocol: 'ws',
+      protocol: 'http',
       host: 'localhost',
       port: 3000,
       path: '/socket.io/'
     })
     expect(parseBrokerUrl('wss://feed.example.com/live?token=abc')?.path).toBe('/live?token=abc')
+    expect(parseBrokerUrl('https://feed.example.com/live?token=abc')?.path).toBe('/live?token=abc')
+    expect(parseBrokerUrl('http://feed.example.com')?.port).toBe(80)
   })
 
   it('accepts the scheme aliases of other clients', () => {

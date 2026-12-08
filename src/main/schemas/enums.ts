@@ -23,7 +23,9 @@ export const MQTT_PROTOCOLS = membersOf<MqttProtocol>({
   mqtt: true,
   mqtts: true,
   ws: true,
-  wss: true
+  wss: true,
+  http: true,
+  https: true
 })
 
 export const CONNECTION_KINDS = membersOf<ConnectionKind>({

@@ -10,6 +10,7 @@
  * connection receives every event.
  */
 import { connectionKind, KIND_LABELS } from '@shared/connection-kind'
+import { isTlsProtocol } from '@shared/defaults'
 import type {
   ConnectionProfile,
   ConnectionStatus,
@@ -137,7 +138,7 @@ export class SocketSession implements LiveSession {
     this.started = true
     this.status.set('connecting')
     this.log('info', `Connecting to ${this.url()} (${this.label})…`)
-    if (this.profile.protocol === 'wss' && hasTlsFiles(this.profile.tls)) {
+    if (isTlsProtocol(this.profile.protocol) && hasTlsFiles(this.profile.tls)) {
       try {
         this.tls = await loadTlsMaterial(this.profile.tls, { readFile: this.options.readFile })
       } catch (err) {

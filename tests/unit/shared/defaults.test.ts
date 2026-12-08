@@ -25,7 +25,14 @@ const CLIENT_ID = /^mqttin_[0-9a-f]{8}$/
 
 describe('constants', () => {
   it('defines the default port of every transport', () => {
-    expect(DEFAULT_PORTS).toEqual({ mqtt: 1883, mqtts: 8883, ws: 8083, wss: 8084 })
+    expect(DEFAULT_PORTS).toEqual({
+      mqtt: 1883,
+      mqtts: 8883,
+      ws: 8083,
+      wss: 8084,
+      http: 80,
+      https: 443
+    })
   })
 
   it('has a palette of unique #rrggbb colors', () => {
@@ -147,7 +154,9 @@ describe('isTlsProtocol / isWebSocketProtocol', () => {
     ['mqtt', false, false],
     ['mqtts', true, false],
     ['ws', false, true],
-    ['wss', true, true]
+    ['wss', true, true],
+    ['http', false, true],
+    ['https', true, true]
   ])('%s → tls %s, websocket %s', (protocol, tls, ws) => {
     expect(isTlsProtocol(protocol)).toBe(tls)
     expect(isWebSocketProtocol(protocol)).toBe(ws)
@@ -187,6 +196,9 @@ describe('brokerUrl', () => {
 
   it('omits an empty WebSocket path', () => {
     expect(brokerUrl(endpoint({ protocol: 'wss', path: '' }))).toBe('wss://broker.local:1883')
+    expect(brokerUrl(endpoint({ protocol: 'https', port: 443, path: '/socket.io/' }))).toBe(
+      'https://broker.local:443/socket.io/'
+    )
   })
 
   it('keeps nested paths and query strings', () => {

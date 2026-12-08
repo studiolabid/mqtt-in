@@ -40,11 +40,12 @@ export function pickColor(index: number): string {
 }
 
 export function isTlsProtocol(protocol: MqttProtocol): boolean {
-  return protocol === 'mqtts' || protocol === 'wss'
+  return protocol === 'mqtts' || protocol === 'wss' || protocol === 'https'
 }
 
+/** True when the connection runs over WebSocket (and so has a path): ws, wss, http, https. */
 export function isWebSocketProtocol(protocol: MqttProtocol): boolean {
-  return protocol === 'ws' || protocol === 'wss'
+  return protocol === 'ws' || protocol === 'wss' || protocol === 'http' || protocol === 'https'
 }
 
 /** e.g. `mqtt://broker.local:1883` or `wss://broker.local:8084/mqtt`. */
