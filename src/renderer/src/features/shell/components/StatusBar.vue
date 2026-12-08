@@ -1,8 +1,8 @@
 <script setup lang="ts">
 /**
  * Bottom status bar (h-7): active sessions on the left, the open connection's session and
- * live rates in the middle, its message buffer, the "Powered by" credit and the app version on
- * the right. A visually hidden live region announces connection changes (A11Y-17).
+ * live rates in the middle, its message buffer, a waiting update, the "Powered by" credit and the
+ * app version on the right. A visually hidden live region announces connection changes (A11Y-17).
  */
 import { computed } from 'vue'
 import { APP_VENDOR } from '@shared/defaults'
@@ -14,6 +14,7 @@ import { useStatusAnnouncer } from '../composables/useStatusAnnouncer'
 import StatusBuffer from './status/StatusBuffer.vue'
 import StatusConnection from './status/StatusConnection.vue'
 import StatusSessions from './status/StatusSessions.vue'
+import StatusUpdate from './status/StatusUpdate.vue'
 
 const connections = useConnectionsStore()
 const nav = useNavigation()
@@ -55,6 +56,7 @@ const version = computed(() => info.value?.version ?? null)
 
     <div class="ml-auto flex shrink-0 items-center gap-1">
       <StatusBuffer v-if="connectionId" :key="connectionId" :connection-id="connectionId" />
+      <StatusUpdate />
       <!-- Opens in the default browser (main/security.ts routes http(s) links to the OS). -->
       <a
         :href="APP_VENDOR.url"

@@ -3,7 +3,7 @@ import { nextTick } from 'vue'
 import { toast } from 'vue-sonner'
 import type { UpdateState } from '@shared/models'
 import { flushStartupProblems } from '@/app/notices'
-import { UPDATE_TOAST_ID, watchUpdateReady } from '@/app/update-notices'
+import { REMIND_LATER_MS, UPDATE_TOAST_ID, watchUpdateReady } from '@/app/update-notices'
 import { registerIpcListeners, unregisterIpcListeners } from '@/app/ipc-listeners'
 import { ACTION_TOAST_DURATION, STICKY_TOAST_DURATION } from '@/lib/toast-options'
 import { useUpdateStore } from '@/stores/update'
@@ -67,14 +67,75 @@ describe('update store', () => {
     expect(toast.success).toHaveBeenCalledTimes(1)
     expect(toast.success).toHaveBeenCalledWith('mqtt-in 1.3.0 is ready to install', {
       id: UPDATE_TOAST_ID,
-      description: 'Restart to update. Your connections, settings and history stay as they are.',
+      description:
+        'Restart to update. Your connections, settings and history stay as they are. ' +
+        'Later reminds you again in 2 hours; the update also installs when you quit.',
       duration: STICKY_TOAST_DURATION,
       action: { label: 'Restart now', onClick: expect.any(Function) },
-      cancel: { label: "What's new", onClick: expect.any(Function) }
+      cancel: { label: 'Later', onClick: expect.any(Function) },
+      onDismiss: expect.any(Function)
     })
     const options = vi.mocked(toast.success).mock.calls[0][1] as { action: { onClick(): void } }
     options.action.onClick()
     expect(bridge.api.update.install).toHaveBeenCalledOnce()
+  })
+
+  describe('Later', () => {
+    beforeEach(() => vi.useFakeTimers())
+    afterEach(() => vi.useRealTimers())
+
+    type ToastOptions = { cancel: { onClick(): void }; onDismiss(): void }
+    const optionsOf = (call: number): ToastOptions =>
+      vi.mocked(toast.success).mock.calls[call][1] as unknown as ToastOptions
+
+    async function announce(): Promise<Awaited<ReturnType<typeof setupStores>>['bridge']> {
+      const { bridge } = await setupStores()
+      registerIpcListeners()
+      watchUpdateReady()
+      flushStartupProblems()
+      for (const listener of bridge.listeners.update) listener(ready)
+      await nextTick()
+      expect(toast.success).toHaveBeenCalledTimes(1)
+      return bridge
+    }
+
+    it('reminds again after the delay while the version still waits', async () => {
+      await announce()
+      optionsOf(0).cancel.onClick()
+      vi.advanceTimersByTime(REMIND_LATER_MS - 1)
+      expect(toast.success).toHaveBeenCalledTimes(1)
+      vi.advanceTimersByTime(1)
+      expect(toast.success).toHaveBeenCalledTimes(2)
+      // Closing the reminder counts as Later too.
+      optionsOf(1).onDismiss()
+      vi.advanceTimersByTime(REMIND_LATER_MS)
+      expect(toast.success).toHaveBeenCalledTimes(3)
+    })
+
+    it('does not remind once the update is no longer waiting', async () => {
+      const bridge = await announce()
+      optionsOf(0).cancel.onClick()
+      for (const listener of bridge.listeners.update) {
+        listener({ phase: 'up-to-date', currentVersion: '1.3.0' })
+      }
+      await nextTick()
+      vi.advanceTimersByTime(REMIND_LATER_MS)
+      expect(toast.success).toHaveBeenCalledTimes(1)
+    })
+
+    it('reminds again when Restart now fails', async () => {
+      const bridge = await announce()
+      vi.mocked(bridge.api.update.install).mockRejectedValueOnce(new Error('busy'))
+      const options = vi.mocked(toast.success).mock.calls[0][1] as { action: { onClick(): void } }
+      options.action.onClick()
+      // install() reports the failure, then the reminder is set.
+      for (let i = 0; i < 10; i++) await Promise.resolve()
+      expect(toast.error).toHaveBeenCalledWith('Could not install the update', {
+        description: 'busy'
+      })
+      vi.advanceTimersByTime(REMIND_LATER_MS)
+      expect(toast.success).toHaveBeenCalledTimes(2)
+    })
   })
 
   it('reports a failed install', async () => {
